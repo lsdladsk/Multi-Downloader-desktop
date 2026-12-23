@@ -1,0 +1,136 @@
+"""历史页的本地缓存：目录大小、首帧缩略图、分辨率。
+
+不缓存的话，每次打开历史页都要重扫所有保存目录、再把可见行的 ffmpeg
+抽帧重跑一遍。这里把结果落在 .cache/history.json，用目录/文件的
+修改时间和大小判断是否失效，目录里换了文件会自动重算。
+"""
+
+import json
+import os
+import threading
+import time
+
+VERSION = 1
+
+# 目录指纹靠 mtime，秒级精度在同一秒内增删文件看不出来，这里用纳秒
+SIZE_TTL = 600
+MEDIA_TTL = 3600
+
+
+def dir_stamp(path):
+    """目录的修改时间（纳秒），目录里增删文件就会变。"""
+    try:
+        return os.stat(path).st_mtime_ns
+    except Exception:
+        return 0
+
+
+def file_stamp(path):
+    """文件指纹：修改时间 + 大小，越大越安全。"""
+    try:
+        stat = os.stat(path)
+        return "%d:%d" % (stat.st_mtime_ns, stat.st_size)
+    except Exception:
+        return ""
+
+
+class HistoryCache:
+    def __init__(self, path, delay=3.0):
+        self.path = path
+        self.delay = delay
+        self._lock = threading.Lock()
+        self._timer = None
+        self._data = {"version": VERSION, "sizes": {}, "media": {}}
+        self._load()
+
+    # ---------- 读写 ----------
+    def _load(self):
+        try:
+            with open(self.path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            if isinstance(data, dict) and data.get("version") == VERSION:
+                data.setdefault("sizes", {})
+                data.setdefault("media", {})
+                self._data = data
+        except Exception:
+            pass
+
+    def flush(self):
+        """落盘。先写临时文件再替换，避免写一半断电留下坏文件。"""
+        with self._lock:
+            payload = json.dumps(self._data, ensure_ascii=False, separators=(",", ":"))
+        try:
+            folder = os.path.dirname(self.path)
+            if folder:
+                os.makedirs(folder, exist_ok=True)
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+            os.replace(tmp, self.path)
+        except Exception:
+            pass
+
+    def _schedule(self):
+        """攒一小会儿再写盘，避免前端一行一行加载时反复写 2MB 文件。"""
+        if self._timer is not None:
+            self._timer.cancel()
+        timer = threading.Timer(self.delay, self.flush)
+        timer.daemon = True
+        self._timer = timer
+        timer.start()
+
+    # ---------- 目录大小 ----------
+    def get_size(self, folder, stamp):
+        key = os.path.normcase(os.path.abspath(folder))
+        item = self._data["sizes"].get(key)
+        if not item:
+            return None
+        if item.get("t") != stamp:
+            return None
+        # 指纹未必每次都变（比如覆盖同名文件），超过 TTL 也重算一次
+        if time.time() - item.get("at", 0) > SIZE_TTL:
+            return None
+        return item.get("v", 0)
+
+    def put_size(self, folder, stamp, value):
+        key = os.path.normcase(os.path.abspath(folder))
+        entry = {"t": stamp, "v": value, "at": time.time()}
+        old = self._data["sizes"].get(key)
+        if old and old.get("t") == stamp and old.get("v") == value:
+            return  # 没变化就不用再排队写盘
+        self._data["sizes"][key] = entry
+        self._schedule()
+
+    # ---------- 缩略图 / 分辨率 ----------
+    def get_media(self, folder, title, stamp):
+        key = os.path.normcase(os.path.abspath(folder)) + "|" + (title or "")
+        item = self._data["media"].get(key)
+        if not item:
+            return None
+        if item.get("f") != stamp:
+            return None
+        if time.time() - item.get("at", 0) > MEDIA_TTL:
+            return None
+        return item.get("thumb", ""), item.get("res", "")
+
+    def put_media(self, folder, title, stamp, thumb, resolution):
+        key = os.path.normcase(os.path.abspath(folder)) + "|" + (title or "")
+        entry = {"f": stamp, "thumb": thumb, "res": resolution, "at": time.time()}
+        old = self._data["media"].get(key)
+        if old and old.get("f") == stamp and old.get("thumb") == thumb:
+            return
+        self._data["media"][key] = entry
+        self._schedule()
+
+    # ---------- 维护 ----------
+    def trim(self, max_media=600, max_sizes=600):
+        """别让缓存文件无限长大，超了就把最旧的丢掉。"""
+        for name, limit in (("sizes", max_sizes), ("media", max_media)):
+            store = self._data[name]
+            if len(store) > limit:
+                for key in list(store)[: len(store) - limit]:
+                    store.pop(key, None)
+
+    def clear(self):
+        self._data = {"version": VERSION, "sizes": {}, "media": {}}
+        self.flush()

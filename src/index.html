@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';">
+<title>Multi Downloader</title>
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/pages.css">
+<link rel="stylesheet" href="styles/overlays.css">
+</head>
+<body>
+<div class="win" id="app">
+
+  <!-- 左侧图标导航 -->
+  <aside class="rail">
+    <div class="logo" title="Multi Downloader">
+      <img src="assets/logo.png" alt="Multi Downloader" draggable="false">
+    </div>
+    <nav class="rail-nav" aria-label="页面导航">
+      <button class="rnav on" type="button" data-page="act" title="下载" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+        <span>下载</span>
+      </button>
+      <button class="rnav" type="button" data-page="his" title="历史">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        <span>历史</span>
+      </button>
+      <button class="rnav" type="button" data-page="set" title="设置">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+    <div class="rail-foot">
+      <div class="rail-prep" aria-label="采集前准备">
+        <button class="rprep" type="button" id="btnLaunchBrowser" title="启动浏览器">
+          <span class="pic blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg></span>
+          <span class="rl">浏览器</span>
+        </button>
+        <button class="rprep" type="button" id="btnGetCookies" title="获取 cookies：读取或刷新当前登录状态">
+          <span class="pic green"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="15" r="3.6"/><path d="M11.2 12.3L19.5 4m-3.2 0h3.2v3.2"/></svg></span>
+          <span class="rl">Cookies</span>
+        </button>
+      </div>
+      <button class="rbtn ai" type="button" id="aiFab" title="AI 助手" aria-label="AI 助手">
+        <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <header class="topbar" id="topbar">
+      <div class="phead" id="phead">
+        <h1 id="pTitle">下载</h1>
+      </div>
+      <div class="tright">
+        <button class="ver" id="verLink" type="button" title="打开 GitHub 仓库" aria-label="打开 GitHub 仓库">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span id="verText">1.4.0</span>
+        </button>
+        <div class="wctrl" id="wctrl" hidden>
+          <button type="button" id="winMin" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="winMax" title="最大化" aria-label="最大化"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+          <button type="button" id="winClose" class="close" title="关闭到托盘" aria-label="关闭到托盘"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+
+      <!-- ================= 下载页 ================= -->
+      <section class="page" id="pAct">
+        <div class="hero">
+          <div class="hero-main">
+            <textarea id="linkInput" spellcheck="false" aria-label="链接输入框"></textarea>
+            <div class="hero-bot">
+              <div class="wrap">
+                <button class="b lblue typebtn" type="button" id="typeBtn" aria-haspopup="listbox" aria-expanded="false" title="选择采集类型">
+                  <svg viewBox="0 0 24 24"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/></svg>
+                  <span id="typeLabel">采集视频</span>
+                  <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="menu type-menu" id="typeMenu" role="listbox" aria-label="采集类型"></div>
+              </div>
+              <span class="cnt" id="linkCount">已输入 <b>0</b> 条</span>
+              <span class="spacer"></span>
+              <button class="b ghost sm" type="button" id="btnExpand" aria-expanded="false" aria-controls="linkInput" title="展开输入框查看完整内容">展开</button>
+              <button class="b ghost sm" type="button" id="btnClear" disabled>清空</button>
+              <button class="b soft sm" type="button" id="btnPaste">
+                <svg viewBox="0 0 24 24"><rect x="8" y="4" width="11" height="14" rx="2"/><path d="M5 8v11a2 2 0 002 2h8"/></svg>粘贴
+              </button>
+              <button class="b primary" type="button" id="btnDownload" title="">
+                <span class="bic dl"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></span>
+                <span class="bic halt"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg></span>
+                <span class="blabel" id="btnDownloadLabel">一键下载</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="qbar">
+          <span class="qtitle">任务队列</span>
+          <span class="qnum" id="taskCount">0</span>
+          <div class="qchips" id="actChips" role="group" aria-label="平台筛选"></div>
+          <div class="viewswitch" id="actViewSwitch" role="group" aria-label="任务视图">
+            <button class="on" type="button" data-view="card" title="大卡片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>大卡片</button>
+            <button type="button" data-view="compact" title="紧凑"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>紧凑</button>
+          </div>
+        </div>
+
+        <div class="qlist" id="taskList"></div>
+        <div class="empty" id="taskEmpty">
+          <svg class="empty-ic" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 13v25m0 0l-9-9m9 9l9-9M17 47h30"/>
+          </svg>
+          <p class="empty-t">还没有任务</p>
+          <p class="empty-s">粘贴链接后点「一键下载」</p>
+        </div>
+      </section>
+
+      <!-- ================= 历史页 ================= -->
+      <section class="page" id="pHis" hidden>
+        <div class="qbar hisbar">
+          <span class="qtitle">下载记录</span>
+          <span class="qnum" id="hisCountPill">0</span>
+          <div class="qchips" id="hisChips" role="group" aria-label="平台筛选"></div>
+          <button class="b ghost sm danger-text clear-his" type="button" id="btnClearHistory" hidden>清空记录</button>
+          <div class="viewswitch" id="hisViewSwitch" role="group" aria-label="历史视图">
+            <button class="on" type="button" data-view="card" title="大卡片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>大卡片</button>
+            <button type="button" data-view="compact" title="紧凑"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>紧凑</button>
+          </div>
+        </div>
+
+        <div class="hlist" id="hisList"></div>
+        <div class="empty" id="hisEmpty">
+          <svg class="empty-ic" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="21"/><path d="M32 21v12l8 5"/>
+          </svg>
+          <p class="empty-t">还没有下载记录</p>
+          <p class="empty-s">下载完成后会出现在这里</p>
+        </div>
+      </section>
+
+      <!-- ================= 设置页 ================= -->
+      <section class="page" id="pSet" hidden>
+        <div class="sethead"><h1>设置</h1></div>
+        <div class="snav" id="snav" role="tablist" aria-label="设置分区">
+          <button class="on" type="button" data-stab="basic" role="tab" aria-selected="true">基础</button>
+          <button type="button" data-stab="download" role="tab" aria-selected="false">下载</button>
+          <button type="button" data-stab="browser" role="tab" aria-selected="false">浏览器</button>
+          <button type="button" data-stab="ai" role="tab" aria-selected="false">AI 助手</button>
+          <button type="button" data-stab="about" role="tab" aria-selected="false">关于</button>
+        </div>
+
+        <!-- 基础 -->
+        <div class="stab" id="stab-basic">
+          <div class="sgroup">
+            <h2>外观与动效</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">界面动画</div>
+                  <div class="sd">卡片入场、弹层气泡、进度流光等过渡效果</div>
+                </div>
+                <div class="sr">
+                  <button class="sw on" type="button" id="setAnimOn" role="switch" aria-checked="true" aria-label="界面动画"></button>
+                  <input type="range" id="setAnimSpeed" min="0.5" max="2" step="0.1" value="1" aria-label="动画速度">
+                  <span class="rangeval" id="setAnimSpeedVal">1.0x</span>
+                </div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">缩略图大小</div>
+                  <div class="sd">任务与历史卡片中缩略图的显示大小</div>
+                </div>
+                <div class="sr">
+                  <div class="seg-mini" id="setThumbSize" role="group" aria-label="缩略图大小">
+                    <button type="button" class="on" data-val="large">大</button>
+                    <button type="button" data-val="small">小</button>
+                    <button type="button" data-val="off">关</button>
+                  </div>
+                </div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">底部语录</div>
+                  <div class="sd">在窗口底部显示一句随机语录，每分钟轮换</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" id="setQuoteOn" role="switch" aria-checked="true" aria-label="底部语录"></button></div>
+              </div>
+            </div>
+          </div>
+          <div class="sgroup">
+            <h2>通用</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">授权密钥</div>
+                  <div class="sd">解锁受限采集功能，密钥只保存在本机配置文件</div>
+                </div>
+                <div class="sr"><span class="val" id="keyVal">读取中…</span><button class="b lblue sm" type="button" id="btnKeyEdit">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">错误日志</div>
+                  <div class="sd">采集或解析失败时，查看具体原因</div>
+                </div>
+                <div class="sr"><span class="val" id="errVal">暂无报错</span><button class="b lblue sm" type="button" id="btnOpenLog">打开日志</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">下载目录</div>
+                  <div class="sd">在资源管理器中查看已下载的文件</div>
+                </div>
+                <div class="sr"><button class="b lblue sm" type="button" id="btnOpenDir">打开目录</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下载 -->
+        <div class="stab" id="stab-download" hidden>
+          <div class="sgroup">
+            <h2>输入与执行</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">回车快速执行</div>
+                  <div class="sd">开启后按 Enter 直接开始下载，Shift+Enter 换行</div>
+                </div>
+                <div class="sr"><button class="sw" type="button" id="setEnterQuick" role="switch" aria-checked="false" aria-label="回车快速执行"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">自动粘贴</div>
+                  <div class="sd">监听剪贴板，复制分享链接后自动填入输入框</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" id="setAutoPaste" role="switch" aria-checked="true" aria-label="自动粘贴"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">粘贴后窗口置顶</div>
+                  <div class="sd">检测到链接时窗口短暂置顶 300 毫秒</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" id="setTopmost" role="switch" aria-checked="true" aria-label="粘贴后窗口置顶"></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <h2>下载与文件</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">断点续传</div>
+                  <div class="sd">中断后从已完成的部分继续，不必从头重下</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" id="setResume" role="switch" aria-checked="true" aria-label="断点续传"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">保留音频</div>
+                  <div class="sd">下载完视频后再单独提取一份音频文件</div>
+                </div>
+                <div class="sr"><button class="sw" type="button" id="setKeepAudio" role="switch" aria-checked="false" aria-label="保留音频"></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <h2>完成提醒</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">完成提示音</div>
+                  <div class="sd">任务完成时播放提示音，可与完成后动作叠加</div>
+                </div>
+                <div class="sr"><button class="sw" type="button" id="setSoundOn" role="switch" aria-checked="false" aria-label="完成提示音"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">完成后动作</div>
+                  <div class="sd">任务完成后的提醒方式</div>
+                </div>
+                <div class="sr">
+                  <div class="seg-mini" id="setCompleteAction" role="group" aria-label="完成后动作">
+                    <button type="button" data-val="notify">弹窗通知</button>
+                    <button type="button" data-val="open_folder" class="on">打开文件夹</button>
+                    <button type="button" data-val="silent">不提醒</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <h2>保存路径</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl"><div class="st">抖音</div><div class="sd"><code data-pathval="dy">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="dy" data-path-name="抖音" data-path-browse="浏览…">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl"><div class="st">小红书</div><div class="sd"><code data-pathval="xhs">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="xhs" data-path-name="小红书">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl"><div class="st">哔哩哔哩</div><div class="sd"><code data-pathval="bilibili">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="bilibili" data-path-name="哔哩哔哩">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl"><div class="st">新片场</div><div class="sd"><code data-pathval="xinpianchang">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="xinpianchang" data-path-name="新片场">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl"><div class="st">快手</div><div class="sd"><code data-pathval="ks">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="ks" data-path-name="快手">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl"><div class="st">爱给网</div><div class="sd"><code data-pathval="agw">读取中…</code></div></div>
+                <div class="sr"><button class="b lblue sm" type="button" data-path-edit="agw" data-path-name="爱给网">修改</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <h2>清理</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st danger-text">清空保存目录</div>
+                  <div class="sd">只清视频文件，丢进回收站，其它文件不动</div>
+                </div>
+                <div class="sr"><button class="b danger sm" type="button" id="btnClearDirs">清空</button></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 浏览器 -->
+        <div class="stab" id="stab-browser" hidden>
+          <div class="sgroup">
+            <h2>浏览器路径与端口</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">启动路径</div>
+                  <div class="sd">用于接管下载的浏览器可执行文件</div>
+                </div>
+                <div class="sr"><span class="val" id="bpLaunch">读取中…</span><button class="b lblue sm" type="button" data-bedit="launch_path">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">用户文件夹</div>
+                  <div class="sd">浏览器用户数据目录，保存登录状态与 cookies</div>
+                </div>
+                <div class="sr"><span class="val" id="bpUserFolder">读取中…</span><button class="b lblue sm" type="button" data-bedit="user_folder">修改</button><button class="b soft sm" type="button" id="btnClearUserData">清空</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">调试端口</div>
+                  <div class="sd">被其他程序占用时可换一个</div>
+                </div>
+                <div class="sr"><span class="val" id="bpPort">读取中…</span><button class="b lblue sm" type="button" data-bedit="port">换端口</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="sgroup">
+            <h2>浏览器行为</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">启用有头模式</div>
+                  <div class="sd">显示浏览器窗口，便于手动登录或扫码</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" data-bflag="head" role="switch" aria-checked="true" aria-label="启用有头模式"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">完成后关闭浏览器</div>
+                  <div class="sd">下载任务结束后自动关闭浏览器</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" data-bflag="close_browser" role="switch" aria-checked="true" aria-label="完成后关闭浏览器"></button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">打开时静音</div>
+                  <div class="sd">浏览器启动后默认静音，不打扰当前声音</div>
+                </div>
+                <div class="sr"><button class="sw on" type="button" data-bflag="mute" role="switch" aria-checked="true" aria-label="打开时静音"></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI 助手 -->
+        <div class="stab" id="stab-ai" hidden>
+          <div class="sgroup">
+            <h2>模型连接</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">接口地址</div>
+                  <div class="sd">OpenAI 兼容接口，支持本地模型或在线服务</div>
+                </div>
+                <div class="sr"><span class="val" id="aiBaseVal">读取中…</span><button class="b lblue sm" type="button" data-aiedit="api_base">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">模型</div>
+                  <div class="sd">用于对话与任务状态分析的模型名称</div>
+                </div>
+                <div class="sr"><span class="val" id="aiModelVal">读取中…</span><button class="b lblue sm" type="button" data-aiedit="model">修改</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">API Key</div>
+                  <div class="sd">只保存在本机配置文件，不会上传</div>
+                </div>
+                <div class="sr"><span class="val" id="aiKeyVal">读取中…</span><button class="b lblue sm" type="button" data-aiedit="api_key">设置</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 关于 -->
+        <div class="stab" id="stab-about" hidden>
+          <div class="sgroup">
+            <h2>关于</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">版本</div>
+                  <div class="sd">当前版本 <span id="aboutVer">v1.4.0</span> · Electron 桌面版</div>
+                </div>
+                <div class="sr"><button class="b lblue sm" type="button" id="btnCheckUpdate">检查更新</button></div>
+              </div>
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">作者</div>
+                  <div class="sd">Multi Downloader</div>
+                </div>
+                <div class="sr"><button class="b soft sm" type="button" id="btnOpenGithub">前往 GitHub</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="sgroup">
+            <h2>其他</h2>
+            <div class="scard">
+              <div class="srow">
+                <div class="sl">
+                  <div class="st">退出程序</div>
+                  <div class="sd">完全退出应用并结束后台任务</div>
+                </div>
+                <div class="sr"><button class="b soft sm danger-text" type="button" id="btnQuitApp">退出</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setfoot"><button class="b ghost" type="button" id="btnResetDefaults">恢复默认</button></div>
+      </section>
+
+    </div>
+
+    <footer class="foot">
+      <span class="quote" id="footQuote"></span>
+      <span class="r" id="footStats">0 个任务</span>
+    </footer>
+  </div>
+
+  <!-- AI 助手面板 -->
+  <section class="ai-panel" id="aiPanel" aria-label="AI 助手" hidden>
+    <div class="ai-head">
+      <span class="ai-title"><span class="ai-dot"></span>AI 助手 <em id="aiModelBadge"></em></span>
+      <button class="x" type="button" id="aiClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ai-log" id="aiLog"></div>
+    <div class="ai-input">
+      <textarea id="aiQuestion" rows="1" spellcheck="false" placeholder="问点什么…"></textarea>
+      <button class="b primary sm" type="button" id="aiSend" disabled>发送</button>
+    </div>
+  </section>
+
+  <!-- 直播间弹幕面板 -->
+  <section class="barrage" id="barragePanel" aria-label="直播间弹幕" hidden>
+    <div class="barrage-head">
+      <span class="barrage-title">直播间弹幕</span>
+      <span class="barrage-num" id="barrageNum">0</span>
+      <span class="spacer"></span>
+      <button class="barrage-btn" type="button" id="barragePause" title="暂停接收，已收到的保留">暂停</button>
+      <button class="barrage-btn" type="button" id="barrageStop" title="断开直播间连接，已采到的内容照常保存">断开</button>
+      <button class="barrage-btn" type="button" id="barrageClear" title="清空列表">清空</button>
+      <button class="x" type="button" id="barrageClose" aria-label="关闭">×</button>
+    </div>
+    <div class="barrage-body" id="barrageBody"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+</div>
+
+<script src="mock-api.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

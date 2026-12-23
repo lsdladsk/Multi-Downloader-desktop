@@ -1,0 +1,29 @@
+{
+  "_说明": "网站改版后只改这个文件, 不用动源码。值的格式跟原来代码里写的一样, 记得带 css: 或 xpath: 前缀",
+  "close_window": "css:.qKr0RhiL",
+  "check_whether_login": "css:.yBNbBhiC",
+  "视频弹幕": {
+    "find_barrage_icon": "css:.CG3S3zjp",
+    "click_barrage_list": "css:.getvfC08",
+    "auto_scroll": "css:.Dvg9e_UM",
+    "stop_element": "css:.bymo8M07",
+    "pop_word": "暂时没有更多了"
+  },
+  "图文评论": {
+    "comments_number": "css:.JPPmtWk8",
+    "auto_scroll": "css:.IscY7J2u",
+    "stop_element": "css:.Fk1OBkgC",
+    "pop_word": "暂时没有更多评论"
+  },
+  "视频评论": {
+    "whether_exist_works": "css:.RtDsoo01",
+    "auto_scroll": "css:.jZefMs6I",
+    "stop_element": "css:.Fk1OBkgC.BDhuhFv6",
+    "pop_word": "暂时没有更多评论"
+  },
+  "个人主页": {
+    "whether_exist_works": "css:.bb95GwHW",
+    "stop_element": "css:._98IcTwY",
+    "pop_word": "暂时没有更多了"
+  }
+}

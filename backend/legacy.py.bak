@@ -1,0 +1,82 @@
+"""加载旧业务代码，但不执行 ExtraPackClass/__init__.py。
+
+旧包的 __init__.py 会把 Tkinter 主界面、托盘、数据库一起导入；
+这里只挂一个带 __path__ 的空包，按需加载 File / DownloadTask，
+避免把整个 Tkinter 应用拖进来。
+"""
+
+import os
+import sys
+import types
+import BrowserSettingsClass as BrowserModule
+import FileClass as FileModule
+import DownloadTaskClass as TaskModule
+
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.dirname(BACKEND_DIR)
+# 业务代码已搬进本目录：类文件放 backend/，配置放 _internal/，工具放 TogetherPackage/
+# 不再依赖外部的「不同版本文件」目录
+LEGACY_ROOT = WEB_DIR
+LEGACY_PACKAGE_DIR = BACKEND_DIR
+LEGACY_INTERNAL_DIR = os.path.join(WEB_DIR, "_internal")
+
+_loaded = False
+
+
+def _ensure_package():
+    """把旧目录挂成包，但不执行旧 __init__.py。"""
+    global _loaded
+    if _loaded:
+        return
+    if LEGACY_ROOT not in sys.path:
+        sys.path.insert(0, LEGACY_ROOT)
+    pkg = sys.modules.get("ExtraPackClass")
+    if pkg is None:
+        pkg = types.ModuleType("ExtraPackClass")
+        pkg.__path__ = [LEGACY_PACKAGE_DIR]
+        sys.modules["ExtraPackClass"] = pkg
+    elif not getattr(pkg, "__path__", None):
+        pkg.__path__ = [LEGACY_PACKAGE_DIR]
+    _loaded = True
+
+
+def load():
+    """返回 (File, DownloadTaskClass 模块, 下载类字典)。
+
+    开发模式下走 ExtraPackClass 假包；Nuitka/PyInstaller 打包后运行时无法
+    动态构造包路径，退回到真实的 backend 包导入。
+    """
+    _ensure_package()
+
+    # try:
+    #     import ExtraPackClass.FileClass as file_module
+    #     import ExtraPackClass.DownloadTaskClass as task_module
+    # except ModuleNotFoundError:
+    #     from backend import FileClass as file_module
+    #     from backend import DownloadTaskClass as task_module
+
+    download_classes = {
+        "DY": TaskModule.DouYinDownload,
+        "XHS": TaskModule.XHSDownload,
+        "BILIBILI": TaskModule.BiliBiliDownload,
+        "XINPIANCHANG": TaskModule.XINPIANCHANGDownload,
+        "KS": TaskModule.KSDownload,
+        "AGW": TaskModule.AigeiwangDownload,
+    }
+
+    return FileModule.File, TaskModule, download_classes
+
+
+def load_browser_settings():
+    """单独取 BrowserSettings（浏览器配置 + 启动）。
+
+    这个模块只依赖 DrissionPage，不碰 Tkinter，可以安全加载。
+    """
+    _ensure_package()
+    # try:
+    #     import ExtraPackClass.BrowserSettingsClass as browser_module
+    # except ModuleNotFoundError:
+    #     from backend import BrowserSettingsClass as browser_module
+
+    return BrowserModule.BrowserSettings
