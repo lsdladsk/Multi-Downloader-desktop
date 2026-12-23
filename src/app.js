@@ -95,7 +95,7 @@
     completeAction: 'open_folder',
   };
 
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.1';
   const desktop = window.desktop || null;
   const api = (window.createBackendApi && window.createBackendApi())
     || (window.createMockApi ? window.createMockApi() : null);

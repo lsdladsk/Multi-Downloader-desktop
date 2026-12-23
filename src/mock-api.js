@@ -4,7 +4,7 @@
   'use strict';
 
   const STORE_KEY = 'md.mock.v1';
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
 
   const PLATFORMS = {
     DY: { code: 'DY', name: '抖音', cls: 'dy', pathKey: 'dy' },

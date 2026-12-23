@@ -29,7 +29,7 @@ from .FileClass import File
 
 
 # 窗口名称
-WINDOW_TITLE = "Multi Downloader v1.4.0"
+WINDOW_TITLE = "Multi Downloader v1.4.1"
 
 # 程序目录 = exe / MultiDownloader.py 所在目录；目录口径统一收在 app_dirs，这里只取别名
 BASE_DIR = app_dirs.program_dir()
