@@ -1462,6 +1462,8 @@ class DouYinDownload(DownloadTask):
         author_name, title_name, author_folder, title_folder, all_removed_char = DownloadTask.generate_file_name(author, title, douyin_save_path)
         match file_extension:
             case '.mp4':
+                # 先确保作者文件夹存在（旧版靠创建「转码文件夹」顺带建出它，关掉转码后必须单独建）
+                os.makedirs(author_folder, exist_ok=True)
                 # 视频文件路径
                 video_file_path = os.path.join(author_folder, f'{title_name}.mp4')
                 # 处理视频文件的相似命名
