@@ -1525,8 +1525,10 @@ class VideoBridge:
                     # 四个字段都是下载完成时算好写进库的，历史页只读不扫盘
                     "size": 0,
                     "sizeText": (row.get("video_size") or "").strip(),
-                    # 封面路径不入库：按 保存目录+标题 现场推导 covers 目录里的文件
-                    "cover": cover_store.find_cover(row.get("save_folder"), row.get("title")),
+                    # 封面路径不入库：按 保存目录+标题+链接 现场推导 covers 目录里的文件
+                    "cover": cover_store.find_cover(
+                        row.get("save_folder"), row.get("title"), row.get("share_link")
+                    ),
                     "resolution": (row.get("video_resolution") or "").strip(),
                     "videoDuration": (row.get("video_duration") or "").strip(),
                 }
@@ -1858,7 +1860,7 @@ class VideoBridge:
             return "%d KB" % (value // 1024)
         return "%.2fMB" % (value / 1024 ** 2)
 
-    def _collect_media(self, folder, title, since, task_type="01"):
+    def _collect_media(self, folder, title, since, task_type="01", url=""):
         """下载完成后算一次，返回要写进 SQLite 的四个字段。
 
         12 种采集类型都走这里，按落盘文件的种类自动分流：
@@ -1885,14 +1887,16 @@ class VideoBridge:
             media["resolution"] = info["resolution"]
             media["duration"] = info["duration"]
             raw = self._thumb_bytes(video)
-            media["cover"] = cover_store.save_frame(raw, "%s|%s" % (folder, title))
+            media["cover"] = cover_store.save_frame(
+                raw, cover_store.cover_key(folder, title, url)
+            )
             return media
 
         images = self._image_files(folder, since)
         if images:
             media["file"] = images[0]
             media["cover"] = cover_store.save_image(
-                images[0], cover_store.cover_key(folder, title)
+                images[0], cover_store.cover_key(folder, title, url)
             )
             media["size"] = self._fmt_size_text(self._total_size(images))
             info = self._probe_video_info(images[0])
@@ -2051,7 +2055,11 @@ class VideoBridge:
             # 2) 抽帧失败才退回平台封面：CDN 带签名会过期，先落盘才算数
             if not cover:
                 cover = cover_store.localize(
-                    extra[3], "%s|%s" % (save_folder or "", title or ""), timeout=8
+                    extra[3],
+                    cover_store.cover_key(
+                        save_folder or "", title or "", share_link or task.get("url") or ""
+                    ),
+                    timeout=8,
                 )
             # 3) 图片采集等类型：拿目录里第一张图片顶上
             if not cover and save_folder:
@@ -2270,7 +2278,9 @@ class VideoBridge:
                 media = {}
                 if save_state == "保存成功":
                     try:
-                        media = self._collect_media(save_folder, title, task_started, task_type)
+                        media = self._collect_media(
+                            save_folder, title, task_started, task_type, task.get("url", "")
+                        )
                     except Exception:
                         media = {}
                 if save_state == "保存成功" and getattr(self, "keep_audio", False) and not self._cancel_event.is_set():

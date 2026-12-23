@@ -24,18 +24,22 @@ JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-def cover_key(folder, title):
-    """封面文件名的输入：保存目录 + 标题，两条都在历史表里，不用另存。"""
-    return "%s|%s" % (folder or "", title or "")
+def cover_key(folder, title, url=""):
+    """封面文件名的输入：保存目录 + 标题 + 链接，三条都在历史表里，不用另存。
+
+    标题可能提取失败（例如小红书未登录时标题全是「小红书 」），只靠
+    目录+标题会让不同视频撞到同一个封面文件；带上链接就能区分开。
+    """
+    return "%s|%s|%s" % (folder or "", title or "", url or "")
 
 
 def _digest(key):
     return hashlib.md5(str(key or "").encode("utf-8")).hexdigest()[:16]
 
 
-def find_cover(folder, title):
-    """按目录+标题推导封面路径；ffmpeg 抽帧优先，其次平台封面/图片副本。"""
-    digest = _digest(cover_key(folder, title))
+def find_cover(folder, title, url=""):
+    """按目录+标题+链接推导封面路径；ffmpeg 抽帧优先，其次平台封面/图片副本。"""
+    digest = _digest(cover_key(folder, title, url))
     root = app_dirs.covers_dir()
     for name in ("frame_" + digest + ".jpg", digest + ".jpg", digest + ".png"):
         path = os.path.join(root, name)
