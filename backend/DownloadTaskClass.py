@@ -373,8 +373,16 @@ class DouYinDownload(DownloadTask):
             # 提取成功后,判断是否关闭浏览器
             if current_settings_dict['close_browser_option'].get():
                 driver.quit()
+            # 是否启动转码：由「设置 - 下载」里的开关同步到适配层，默认关
+            enable_transcode = True
+            try:
+                transcode_var = self.app_class.all_settings_option_dict.get('enable_transcode_option')
+                if transcode_var is not None:
+                    enable_transcode = bool(transcode_var.get())
+            except Exception:
+                pass
             # 生成文件名称: 保存文件夹, 视频文件保存路径, 所有特殊字符, 视频转码路径
-            save_folder, video_file_path, all_removed_char, video_transcoding_path = DouYinDownload.generate_file_name(author, title, os.path.join(douyin_save_path, '01_抖音视频下载器'), '.mp4')
+            save_folder, video_file_path, all_removed_char, video_transcoding_path = DouYinDownload.generate_file_name(author, title, os.path.join(douyin_save_path, '01_抖音视频下载器'), '.mp4', enable_transcode=enable_transcode)
             # 更新进度条
             self.app_root.after(0, lambda: self.update_progress_bar(display_text='3. 正在获取response'))
             # 获取response
@@ -382,10 +390,11 @@ class DouYinDownload(DownloadTask):
             # 保存视频, 传入字典解包 返回下载结果
             download_result = self.save_video(video_file_path, response)
             if download_result:
-                # 更新进度条
-                self.app_root.after(300, lambda: self.update_progress_bar(display_text='4. 正在视频转码'))
-                # 视频转码
-                self.video_transcode(video_file_path, video_transcoding_path)
+                if enable_transcode and video_transcoding_path:
+                    # 更新进度条
+                    self.app_root.after(300, lambda: self.update_progress_bar(display_text='4. 正在视频转码'))
+                    # 视频转码
+                    self.video_transcode(video_file_path, video_transcoding_path)
                 # 下载成功后, 是否打开文件夹
                 if current_settings_dict['open_folder_option'].get():
                     # 打开保存路径_作者文件夹
@@ -1438,7 +1447,7 @@ class DouYinDownload(DownloadTask):
 
 
     @staticmethod
-    def generate_file_name(author: str, title: str, douyin_save_path: str, file_extension: str = None, need_title_folder: bool = False) -> tuple:
+    def generate_file_name(author: str, title: str, douyin_save_path: str, file_extension: str = None, need_title_folder: bool = False, enable_transcode: bool = True) -> tuple:
         """
         重写子类
         :param author: 作者
@@ -1446,6 +1455,7 @@ class DouYinDownload(DownloadTask):
         :param douyin_save_path: 抖音保存路径
         :param file_extension: 文件扩展名
         :param need_title_folder: 是否需要标题文件夹
+        :param enable_transcode: 是否创建转码文件夹并转码
         :return: 保存文件夹, 保存的文件路径, 所有的特殊字符, 转码后的文件路径
         """
         # 返回被去除特殊字符的作者, 标题, 作者文件夹和标题文件夹, 还有所有被移除的特殊字符
@@ -1454,14 +1464,17 @@ class DouYinDownload(DownloadTask):
             case '.mp4':
                 # 视频文件路径
                 video_file_path = os.path.join(author_folder, f'{title_name}.mp4')
+                # 处理视频文件的相似命名
+                new_video_file_path = DownloadTask.handle_same_file_name(video_file_path, title_name, file_extension)
+                # 不开转码时不创建「转码文件夹」，也不返回转码路径
+                if not enable_transcode:
+                    return author_folder, new_video_file_path, all_removed_char, ''
                 # 创建转码文件夹
                 transcoding_folder = os.path.join(author_folder, '转码文件夹')
                 # 视频转码名称,文件名称+时间标识符
                 transcoding_file_path = os.path.join(transcoding_folder, f'{title_name}.mp4')
                 # 若不存在则自动创建
                 os.makedirs(transcoding_folder, exist_ok=True)
-                # 处理视频文件的相似命名
-                new_video_file_path = DownloadTask.handle_same_file_name(video_file_path, title_name, file_extension)
                 # 处理转码视频文件的相似命名
                 new_transcoding_file_path = DownloadTask.handle_same_file_name(transcoding_file_path, title_name, file_extension)
 

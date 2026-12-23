@@ -91,6 +91,7 @@
     topmost: true,
     resume: true,
     keepAudio: false,
+    transcode: false,
     soundOn: false,
     completeAction: 'open_folder',
   };
@@ -1447,6 +1448,7 @@
     ['#setTopmost', 'topmost'],
     ['#setResume', 'resume'],
     ['#setKeepAudio', 'keepAudio'],
+    ['#setTranscode', 'transcode'],
     ['#setSoundOn', 'soundOn'],
   ];
 

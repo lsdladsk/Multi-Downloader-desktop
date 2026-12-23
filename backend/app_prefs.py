@@ -9,7 +9,7 @@ from . import app_config
 
 SECTION = "桌面设置"
 
-# 默认值按交接文档：三项（回车快速执行 / 保留音频 / 完成提示音）默认关，其余默认开
+# 默认值按交接文档：四项（回车快速执行 / 保留音频 / 启动转码 / 完成提示音）默认关，其余默认开
 DEFAULTS = {
     "animOn": True,
     "animSpeed": 1.0,
@@ -20,12 +20,14 @@ DEFAULTS = {
     "topmost": True,
     "resume": True,
     "keepAudio": False,
+    "transcode": False,
     "soundOn": False,
     "completeAction": "open_folder",
 }
 
 BOOL_KEYS = frozenset(
-    {"animOn", "quoteOn", "enterQuick", "autoPaste", "topmost", "resume", "keepAudio", "soundOn"}
+    {"animOn", "quoteOn", "enterQuick", "autoPaste", "topmost", "resume",
+     "keepAudio", "transcode", "soundOn"}
 )
 THUMB_VALUES = ("large", "small", "off")
 ACTION_VALUES = ("open_folder", "notify", "silent")

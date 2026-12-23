@@ -449,6 +449,7 @@ class _LegacyAdapter:
             "enable_topmost_option": SimpleVar(True),
             "download_path_option": SimpleVar(True),
             "browser_mute_option": SimpleVar(True),
+            "enable_transcode_option": SimpleVar(False),
         }
 
         # 旧程序每次循环都会用 judgment_current_option 从 ini 刷新这些开关；

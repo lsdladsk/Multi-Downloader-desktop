@@ -49,6 +49,7 @@
     topmost: true,
     resume: true,
     keepAudio: false,
+    transcode: false,
     soundOn: false,
     completeAction: 'open_folder',
   };

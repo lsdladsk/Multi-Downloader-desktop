@@ -37,6 +37,18 @@ class DesktopBridge(VideoBridge):
         self._set_behavior_pref("auto_paste", bool(prefs.get("autoPaste")))
         self._set_behavior_pref("topmost", bool(prefs.get("topmost")))
         self._set_behavior_pref("open_folder", prefs.get("completeAction") == "open_folder")
+        self._set_transcode_pref(bool(prefs.get("transcode")))
+
+    def _set_transcode_pref(self, enabled):
+        """转码开关同步给旧抖音下载逻辑（只走适配层，不写旧 ini）。"""
+        try:
+            adapter = getattr(self, "_adapter", None)
+            if adapter is not None:
+                var = adapter.all_settings_option_dict.get("enable_transcode_option")
+                if var is not None:
+                    var.set(bool(enabled))
+        except Exception:
+            pass
 
     def _set_behavior_pref(self, name, enabled):
         """把设置同步到旧 ini 和适配层，旧下载逻辑每次任务开始读到的就是新值。"""
@@ -72,6 +84,8 @@ class DesktopBridge(VideoBridge):
             self._set_behavior_pref("open_folder", value == "open_folder")
         elif key == "keepAudio":
             self.keep_audio = bool(value)
+        elif key == "transcode":
+            self._set_transcode_pref(bool(value))
         return {"ok": True, "key": key, "value": value}
 
     def reset_settings(self):
